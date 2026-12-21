@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timer-boxe-v4';
+const CACHE_NAME = 'timer-boxe-v5';
 const ASSETS = [
   './',
   './manifest.json',
