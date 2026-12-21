@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timer-boxe-v1';
+const CACHE_NAME = 'timer-boxe-v3';
 const ASSETS = [
   './',
   './index.html',
