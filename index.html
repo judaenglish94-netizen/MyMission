@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Timer</title>
-  <meta name="theme-color" content="#05050a" />
+  <title>Boxing Timer</title>
+  <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Timer" />
+  <meta name="apple-mobile-web-app-title" content="Boxing Timer" />
   <link rel="apple-touch-icon" href="./boxingicon.png" />
   <link rel="icon" type="image/png" href="./boxingicon.png" />
   <link rel="manifest" href="./manifest.json" />
@@ -16,9 +16,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #05050a;
-      --bg-grid: #11162a;
-      --panel: #101426;
+      --bg: #000000;
+      --panel: #0a0c12;
       --border: #ffffff;
       --text: #ffffff;
       --muted: #b8c4e0;
@@ -38,80 +37,95 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background-color: var(--bg);
-      background-image:
-        repeating-linear-gradient(
-          0deg,
-          rgba(255, 255, 255, 0.03) 0px,
-          rgba(255, 255, 255, 0.03) 1px,
-          transparent 1px,
-          transparent 3px
-        ),
-        radial-gradient(circle at 50% 25%, #192248 0%, #05050a 72%);
+      background-color: #000000;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.025) 0px,
+        rgba(255, 255, 255, 0.025) 1px,
+        transparent 1px,
+        transparent 4px
+      );
       color: var(--text);
       font-family: "Press Start 2P", "Courier New", Courier, monospace;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 12px 20px;
+      padding: 16px 14px 20px;
       overflow-x: hidden;
     }
 
+    /* Caixa retangular destacada no topo (igual à 2ª imagem) */
     header {
       width: 100%;
-      max-width: 460px;
+      max-width: 560px;
+      background: #000000;
+      border: 4px solid var(--yellow);
+      box-shadow: 0 0 18px rgba(255, 230, 0, 0.45), inset 0 0 10px rgba(255, 230, 0, 0.15);
+      padding: 14px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 10px;
-      border-bottom: 4px solid #232c4d;
+      gap: 12px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
 
     .brand img {
-      width: 38px;
-      height: 38px;
+      width: 42px;
+      height: 42px;
       border: 3px solid var(--yellow);
       background: #000;
       image-rendering: pixelated;
-      box-shadow: 0 3px 0 #000;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .brand-kicker {
+      font-size: 0.48rem;
+      color: var(--red);
+      letter-spacing: 1px;
     }
 
     .brand-title {
-      font-size: 0.95rem;
+      font-size: clamp(0.8rem, 3.2vw, 1.05rem);
       color: var(--yellow);
       text-shadow: 3px 3px 0 #c90000;
       letter-spacing: 1px;
       text-transform: uppercase;
+      line-height: 1.2;
     }
 
     .top-actions {
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .icon-btn {
-      background: #1a2140;
+      background: #11131a;
       color: #fff;
       border: 3px solid var(--border);
       padding: 7px 9px;
-      font-size: 0.56rem;
+      font-size: 0.52rem;
       cursor: pointer;
       font-family: inherit;
-      box-shadow: 0 4px 0 #000;
+      box-shadow: 0 3px 0 #000;
       text-transform: uppercase;
     }
 
     .icon-btn:active {
-      transform: translateY(3px);
+      transform: translateY(2px);
       box-shadow: 0 1px 0 #000;
     }
 
@@ -123,21 +137,21 @@
 
     main {
       width: 100%;
-      max-width: 460px;
+      max-width: 560px;
       flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 18px;
-      padding: 10px 0;
+      gap: 20px;
+      padding: 14px 0;
     }
 
     /* Ringue Arcade */
     .ring-wrapper {
       position: relative;
       width: 100%;
-      max-width: 440px;
+      max-width: 480px;
       aspect-ratio: 16 / 10;
       display: flex;
       align-items: center;
@@ -148,7 +162,6 @@
       width: 100%;
       height: 100%;
       display: block;
-      filter: drop-shadow(0 12px 0 rgba(0, 0, 0, 0.75));
     }
 
     .ring-overlay {
@@ -177,7 +190,7 @@
     }
 
     .timer-display {
-      font-size: clamp(2rem, 9.5vw, 3.1rem);
+      font-size: clamp(2rem, 9.5vw, 3.2rem);
       line-height: 1;
       letter-spacing: 2px;
       color: #ffffff;
@@ -187,7 +200,7 @@
     .round-info {
       font-size: 0.56rem;
       color: #fff;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.85);
       border: 2px solid #fff;
       padding: 4px 9px;
       margin-top: 8px;
@@ -221,6 +234,7 @@
     /* Seletor estilo Nintendo */
     .carousel-box {
       width: 100%;
+      max-width: 480px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -230,7 +244,7 @@
     .arrow-btn {
       width: 56px;
       height: 60px;
-      background: #141b36;
+      background: #0d0f14;
       color: var(--yellow);
       border: 4px solid #fff;
       font-family: inherit;
@@ -276,6 +290,7 @@
     /* Controles */
     .controls-panel {
       width: 100%;
+      max-width: 480px;
       display: none;
       flex-direction: column;
       gap: 12px;
@@ -291,7 +306,7 @@
       flex: 1;
       padding: 13px 6px;
       border: 4px solid #fff;
-      background: #1a2140;
+      background: #11131a;
       color: #fff;
       font-family: inherit;
       font-size: 0.62rem;
@@ -334,10 +349,10 @@
     /* Rodapé PWA */
     footer {
       width: 100%;
-      max-width: 460px;
+      max-width: 560px;
       margin-top: 12px;
       padding-top: 12px;
-      border-top: 4px solid #232c4d;
+      border-top: 3px solid #222;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -346,7 +361,7 @@
     }
 
     .install-btn {
-      background: #101426;
+      background: #0a0a0a;
       color: #fff;
       border: 3px solid #fff;
       padding: 8px 10px;
@@ -369,7 +384,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.88);
+      background: rgba(0, 0, 0, 0.92);
       display: none;
       align-items: center;
       justify-content: center;
@@ -386,11 +401,11 @@
       max-width: 460px;
       max-height: 90vh;
       overflow-y: auto;
-      background: #0d1224;
+      background: #050505;
       border: 4px solid var(--yellow);
       padding: 16px;
       color: #fff;
-      box-shadow: 0 8px 0 #000;
+      box-shadow: 0 0 18px rgba(255, 230, 0, 0.35);
     }
 
     .modal h2 {
@@ -420,7 +435,7 @@
       width: 100%;
       padding: 10px 8px;
       border: 3px solid #fff;
-      background: #05070e;
+      background: #000000;
       color: #fff;
       font-family: inherit;
       font-size: 0.65rem;
@@ -436,18 +451,12 @@
     .time-control button {
       width: 44px;
       height: 40px;
-      background: #1a2140;
+      background: #141414;
       color: var(--yellow);
       border: 3px solid #fff;
       font-family: inherit;
       font-size: 0.65rem;
       cursor: pointer;
-      box-shadow: 0 3px 0 #000;
-    }
-
-    .time-control button:active {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 #000;
     }
 
     .time-control input {
@@ -462,9 +471,9 @@
     }
 
     .chip {
-      background: #05070e;
+      background: #000;
       color: var(--yellow);
-      border: 2px solid #64748b;
+      border: 2px solid #555;
       padding: 5px 7px;
       font-size: 0.5rem;
       font-family: inherit;
@@ -478,8 +487,8 @@
     }
 
     .step-card {
-      background: #080b16;
-      border: 3px solid #3b4b7a;
+      background: #0a0a0a;
+      border: 3px solid #333;
       padding: 10px;
       margin-bottom: 12px;
     }
@@ -522,8 +531,11 @@
 <body>
   <header>
     <div class="brand">
-      <img src="./boxingicon.png" alt="Timer" />
-      <span class="brand-title">Timer</span>
+      <img src="./boxingicon.png" alt="Boxing Timer" />
+      <div class="brand-text">
+        <span class="brand-kicker">● ARCADE MODE</span>
+        <span class="brand-title">Boxing Timer</span>
+      </div>
     </div>
     <div class="top-actions">
       <button class="icon-btn" id="testGongBtn" title="Testar gongo">Gongo</button>
@@ -672,7 +684,7 @@
         <li>Abra este link no navegador <strong>Safari</strong>.</li>
         <li>Toque em <strong>Compartilhar</strong> na barra inferior.</li>
         <li>Escolha <strong>Adicionar à Tela de Início</strong>.</li>
-        <li>Confirme o nome <strong>Timer</strong> e toque em <strong>Adicionar</strong>.</li>
+        <li>Confirme o nome <strong>Boxing Timer</strong> e toque em <strong>Adicionar</strong>.</li>
       </ol>
       <button class="ctrl-btn play" id="closeIosModalBtn" style="width:100%;margin-top:8px;">OK</button>
     </div>
