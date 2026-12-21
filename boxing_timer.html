@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d0d14" />
+  <title>BOXING TIMER — Arcade</title>
+  <!-- Fonte retrô 'Press Start 2P' com fallback monoespaçado estilizado para uso 100% offline -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-arcade: #0a0a12;
+      --bg-panel: #141422;
+      --ring-blue: #0028FF;
+      --ring-yellow: #FFE600;
+      --ring-red: #FF0000;
+      --ring-post: #3A3A3A;
+      --ring-knob: #0033FF;
+      --ring-black: #000000;
+
+      --phase-yellow: #FFE600;
+      --phase-green: #00FF66;
+      --phase-red: #FF2A2A;
+      --phase-blue: #00E5FF;
+      --phase-done: #FFFFFF;
+
+      --text-main: #F8FAFC;
+      --text-dim: #9CA3AF;
+      --pixel-font: "Press Start 2P", "Courier New", Courier, ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background-color: var(--bg-arcade);
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--text-main);
+      font-family: var(--pixel-font);
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: var(--pixel-font);
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 3px solid #000;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    }
+
+    button:active {
+      transform: translateY(2px);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Container Principal */
+    .arcade-wrapper {
+      width: 100%;
+      max-width: 680px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 10px 12px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* 1. TOPO: PLACAR REGRESSIVO */
+    .arcade-header {
+      background: #000;
+      border: 4px solid #FFE600;
+      box-shadow: 0 4px 0 #8a7c00, 0 0 16px rgba(255, 230, 0, 0.25);
+      padding: 10px 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .header-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.58rem;
+      color: #9CA3AF;
+    }
+
+    .brand-tag {
+      color: #FF2A2A;
+      text-shadow: 2px 2px 0 #000;
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+    }
+
+    .mini-audio-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      background: #1d1d2e;
+      color: #fff;
+      border: 2px solid #555;
+      padding: 4px 7px;
+      font-size: 0.55rem;
+      box-shadow: 0 2px 0 #000;
+    }
+
+    .mini-btn.muted {
+      color: #ff6b6b;
+      border-color: #ff2a2a;
+    }
+
+    .countdown-display {
+      font-size: clamp(0.75rem, 3.2vw, 1.05rem);
+      color: #FFE600;
+      text-shadow: 2px 2px 0 #b83000;
+      line-height: 1.4;
+    }
+
+    .countdown-sub {
+      font-size: 0.52rem;
+      color: #00E5FF;
+      letter-spacing: 0.04em;
+    }
+
+    /* 2. CENTRO: O RINGUE EM SVG */
+    .ring-stage {
+      position: relative;
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      aspect-ratio: 16 / 9.2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.75));
+    }
+
+    /* Sobreposição centralizada exatamente sobre a lona azul (#0028FF) */
+    .ring-overlay {
+      position: relative;
+      z-index: 2;
+      width: 60%;
+      height: 54%;
+      margin-top: 6%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      border: 3px solid transparent;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+      background: rgba(0, 12, 80, 0.22);
+    }
+
+    /* Glow / Faixa de status conforme a fase */
+    .ring-stage.phase-yellow .ring-overlay {
+      border-color: var(--phase-yellow);
+      box-shadow: inset 0 0 18px rgba(255, 230, 0, 0.45), 0 0 14px rgba(255, 230, 0, 0.55);
+      background: rgba(40, 32, 0, 0.35);
+    }
+
+    .ring-stage.phase-green .ring-overlay {
+      border-color: var(--phase-green);
+      box-shadow: inset 0 0 18px rgba(0, 255, 102, 0.45), 0 0 14px rgba(0, 255, 102, 0.55);
+      background: rgba(0, 42, 18, 0.35);
+    }
+
+    .ring-stage.phase-red .ring-overlay {
+      border-color: var(--phase-red);
+      box-shadow: inset 0 0 22px rgba(255, 42, 42, 0.55), 0 0 18px rgba(255, 42, 42, 0.65);
+      background: rgba(65, 0, 0, 0.42);
+    }
+
+    .ring-stage.phase-blue .ring-overlay {
+      border-color: var(--phase-blue);
+      box-shadow: inset 0 0 18px rgba(0, 229, 255, 0.45), 0 0 14px rgba(0, 229, 255, 0.55);
+      background: rgba(0, 35, 60, 0.4);
+    }
+
+    .ring-stage.phase-done .ring-overlay {
+      border-color: var(--phase-done);
+      box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.45), 0 0 16px rgba(255, 255, 255, 0.55);
+      background: rgba(10, 10, 20, 0.6);
+    }
+
+    /* Textos dentro da lona */
+    .canvas-phase-pill {
+      font-size: clamp(0.5rem, 2.2vw, 0.72rem);
+      padding: 4px 8px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 2px solid #FFE600;
+      color: #FFE600;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .ring-stage.phase-green .canvas-phase-pill { border-color: var(--phase-green); color: var(--phase-green); }
+    .ring-stage.phase-red .canvas-phase-pill { border-color: var(--phase-red); color: var(--phase-red); }
+    .ring-stage.phase-blue .canvas-phase-pill { border-color: var(--phase-blue); color: var(--phase-blue); }
+    .ring-stage.phase-done .canvas-phase-pill { border-color: #fff; color: #fff; }
+
+    .canvas-main-text {
+      font-size: clamp(0.7rem, 3.2vw, 1.05rem);
+      color: #FFFFFF;
+      text-shadow: 2px 2px 0 #000;
+      line-height: 1.35;
+    }
+
+    .canvas-blink {
+      animation: arcadeBlink 1.15s steps(2, start) infinite;
+    }
+
+    @keyframes arcadeBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.35; }
+    }
+
+    .canvas-summary {
+      font-size: clamp(0.46rem, 1.9vw, 0.62rem);
+      color: #FFE600;
+      text-shadow: 2px 2px 0 #000;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    .timer-digits {
+      font-size: clamp(1.7rem, 8.2vw, 3.2rem);
+      font-weight: 400;
+      color: #FFFFFF;
+      text-shadow: 3px 3px 0 #000;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+      margin: 4px 0;
+    }
+
+    .timer-round-tag {
+      font-size: clamp(0.48rem, 2vw, 0.66rem);
+      color: #FFE600;
+      text-shadow: 2px 2px 0 #000;
+      margin-top: 4px;
+    }
+
+    .timer-next-tag {
+      font-size: clamp(0.4rem, 1.6vw, 0.52rem);
+      color: #e5e7eb;
+      text-shadow: 1px 1px 0 #000;
+      margin-top: 5px;
+    }
+
+    /* Barra de progresso retrô dentro do ringue */
+    .pixel-progress-track {
+      width: 92%;
+      height: 10px;
+      background: #000;
+      border: 2px solid #fff;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+
+    .pixel-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--phase-yellow);
+      transition: width 0.2s linear, background-color 0.2s ease;
+    }
+
+    .ring-stage.phase-green .pixel-progress-fill { background: var(--phase-green); }
+    .ring-stage.phase-red .pixel-progress-fill { background: var(--phase-red); }
+    .ring-stage.phase-blue .pixel-progress-fill { background: var(--phase-blue); }
+    .ring-stage.phase-done .pixel-progress-fill { background: #fff; }
+
+    /* 3. ÁREA DE CONTROLE ABAIXO DO RINGUE */
+    .control-deck {
+      background: var(--bg-panel);
+      border: 4px solid #3A3A3A;
+      box-shadow: inset 0 0 0 2px #000, 0 6px 0 #000;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .deck-label {
+      font-size: 0.55rem;
+      color: var(--text-dim);
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Seletor Carrossel Arcade */
+    .carousel-row {
+      display: grid;
+      grid-template-columns: 52px 1fr 52px;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .arrow-btn {
+      background: #232338;
+      color: #FFE600;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 0 #000;
+    }
+
+    .arrow-btn:hover {
+      background: #2f2f4d;
+    }
+
+    .mode-select-btn {
+      background: linear-gradient(180deg, #FFE600 0%, #f5b800 100%);
+      color: #000;
+      padding: 12px 10px;
+      font-size: clamp(0.62rem, 2.7vw, 0.82rem);
+      line-height: 1.4;
+      box-shadow: 0 4px 0 #8a6400;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .mode-select-btn.create-mode {
+      background: linear-gradient(180deg, #00FF66 0%, #00b84a 100%);
+      box-shadow: 0 4px 0 #006628;
+    }
+
+    .mode-select-hint {
+      font-size: 0.45rem;
+      opacity: 0.82;
+    }
+
+    .carousel-dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      background: #333;
+      border: 1px solid #000;
+    }
+
+    .dot.active {
+      background: #FFE600;
+      transform: scale(1.2);
+    }
+
+    /* Botões de Ação quando o modo está ativo no ringue */
+    .active-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .arcade-btn {
+      padding: 12px 8px;
+      font-size: clamp(0.55rem, 2.3vw, 0.68rem);
+      box-shadow: 0 4px 0 #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .arcade-btn.span-2 {
+      grid-column: span 2;
+      font-size: clamp(0.68rem, 2.9vw, 0.86rem);
+      padding: 14px 10px;
+    }
+
+    .btn-green {
+      background: #00E65B;
+      color: #000;
+      box-shadow: 0 4px 0 #006b2a;
+    }
+
+    .btn-yellow {
+      background: #FFE600;
+      color: #000;
+      box-shadow: 0 4px 0 #8a7c00;
+    }
+
+    .btn-blue {
+      background: #00C8FF;
+      color: #000;
+      box-shadow: 0 4px 0 #005b75;
+    }
+
+    .btn-red {
+      background: #FF2A2A;
+      color: #fff;
+      box-shadow: 0 4px 0 #7a0000;
+    }
+
+    .btn-dark {
+      background: #232338;
+      color: #fff;
+      box-shadow: 0 4px 0 #000;
+    }
+
+    .secondary-tools-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .secondary-tools-row .arcade-btn {
+      font-size: 0.48rem;
+      padding: 9px 4px;
+    }
+
+    /* Modais Retrô */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.86);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #141422;
+      border: 4px solid #FFE600;
+      box-shadow: 0 0 0 3px #000, 0 12px 30px rgba(0, 0, 0, 0.8);
+      padding: 16px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+
+    .modal-title {
+      font-size: 0.78rem;
+      color: #FFE600;
+      line-height: 1.4;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.52rem;
+      color: #9CA3AF;
+      margin-bottom: 6px;
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      background: #000;
+      border: 2px solid #555;
+      padding: 10px 8px;
+      font-size: 0.62rem;
+      color: #fff;
+    }
+
+    .form-input:focus, .form-select:focus {
+      outline: none;
+      border-color: #FFE600;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #000;
+      border: 2px solid #444;
+      padding: 10px;
+      margin-bottom: 14px;
+      gap: 10px;
+      font-size: 0.52rem;
+      line-height: 1.5;
+    }
+
+    .editor-steps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .editor-step-item {
+      background: #0a0a12;
+      border: 2px solid #3A3A3A;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .editor-step-top {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .editor-step-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.5fr;
+      gap: 6px;
+    }
+
+    .modal-footer {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 2px solid #2a2a40;
+    }
+
+    .confirm-text {
+      font-size: 0.6rem;
+      line-height: 1.6;
+      color: #e5e7eb;
+      margin-bottom: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #FFE600;
+      color: #000;
+      border: 3px solid #000;
+      padding: 8px 14px;
+      font-size: 0.56rem;
+      z-index: 300;
+      box-shadow: 0 4px 0 #000;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="arcade-wrapper">
+    <!-- 1. TOPO: PLACAR REGRESSIVO -->
+    <header class="arcade-header">
+      <div class="header-top-row">
+        <span class="brand-tag">★ BOXING TIMER ★</span>
+        <div class="mini-audio-btns">
+          <button id="testGongBtn" class="mini-btn" type="button" title="Testar som do gongo">🔔</button>
+          <button id="soundToggleBtn" class="mini-btn" type="button" title="Ativar/Silenciar áudio">🔊 ON</button>
+        </div>
+      </div>
+      <div id="countdownDisplay" class="countdown-display">FALTAM --- DIAS</div>
+      <div class="countdown-sub">RUMO A 1º DE DEZEMBRO DE 2027</div>
+    </header>
+
+    <!-- 2. CENTRO: RINGUE DE BOXE EM SVG -->
+    <main id="ringStage" class="ring-stage">
+      <svg class="ring-svg" viewBox="0 0 640 368" xmlns="http://www.w3.org/2000/svg" aria-label="Ringue de boxe">
+        <!-- Poste traseiro esquerdo (chumbo #3A3A3A) -->
+        <rect x="148" y="20" width="12" height="58" fill="#3A3A3A" stroke="#111" stroke-width="2" />
+        <!-- Poste traseiro direito (chumbo #3A3A3A) -->
+        <rect x="480" y="20" width="12" height="58" fill="#3A3A3A" stroke="#111" stroke-width="2" />
+
+        <!-- Lona azul vibrante (#0028FF) com borda fina amarela (#FFE600) -->
+        <polygon points="154,74 486,74 560,282 80,282" fill="#0028FF" stroke="#FFE600" stroke-width="6" stroke-linejoin="miter" />
+
+        <!-- Saia / base frontal preta (#000000) -->
+        <rect x="74" y="285" width="492" height="68" fill="#000000" stroke="#1a1a1a" stroke-width="2" />
+
+        <!-- Cordas vermelhas do fundo (#FF0000) -->
+        <line x1="158" y1="30" x2="482" y2="30" stroke="#FF0000" stroke-width="6" />
+        <line x1="158" y1="48" x2="482" y2="48" stroke="#FF0000" stroke-width="6" />
+        <line x1="158" y1="66" x2="482" y2="66" stroke="#FF0000" stroke-width="6" />
+
+        <!-- Cordas vermelhas laterais esquerda (#FF0000) -->
+        <line x1="158" y1="30" x2="82" y2="205" stroke="#FF0000" stroke-width="5.5" />
+        <line x1="158" y1="48" x2="82" y2="232" stroke="#FF0000" stroke-width="5.5" />
+        <line x1="158" y1="66" x2="82" y2="258" stroke="#FF0000" stroke-width="5.5" />
+
+        <!-- Cordas vermelhas laterais direita (#FF0000) -->
+        <line x1="482" y1="30" x2="558" y2="205" stroke="#FF0000" stroke-width="5.5" />
+        <line x1="482" y1="48" x2="558" y2="232" stroke="#FF0000" stroke-width="5.5" />
+        <line x1="482" y1="66" x2="558" y2="258" stroke="#FF0000" stroke-width="5.5" />
+
+        <!-- Fixadores ovais azuis traseiros (#0033FF) -->
+        <ellipse cx="160" cy="30" rx="5" ry="7" fill="#0033FF" stroke="#001480" stroke-width="1.5" />
+        <ellipse cx="160" cy="48" rx="5" ry="7" fill="#0033FF" stroke="#001480" stroke-width="1.5" />
+        <ellipse cx="160" cy="66" rx="5" ry="7" fill="#0033FF" stroke="#001480" stroke-width="1.5" />
+
+        <ellipse cx="480" cy="30" rx="5" ry="7" fill="#0033FF" stroke="#001480" stroke-width="1.5" />
+        <ellipse cx="480" cy="48" rx="5" ry="7" fill="#0033FF" stroke="#001480" stroke-width="1.5" />
+        <ellipse cx="480" cy="66" rx="5" ry="7" fill="#0033FF" stroke="#001480" stroke-width="1.5" />
+
+        <!-- Postes frontais (chumbo #3A3A3A) -->
+        <rect x="74" y="188" width="14" height="98" fill="#3A3A3A" stroke="#111" stroke-width="2" />
+        <rect x="552" y="188" width="14" height="98" fill="#3A3A3A" stroke="#111" stroke-width="2" />
+
+        <!-- Fixadores ovais azuis frontais (#0033FF) -->
+        <ellipse cx="82" cy="205" rx="7" ry="10" fill="#0033FF" stroke="#001480" stroke-width="1.8" />
+        <ellipse cx="82" cy="232" rx="7" ry="10" fill="#0033FF" stroke="#001480" stroke-width="1.8" />
+        <ellipse cx="82" cy="258" rx="7" ry="10" fill="#0033FF" stroke="#001480" stroke-width="1.8" />
+
+        <ellipse cx="558" cy="205" rx="7" ry="10" fill="#0033FF" stroke="#001480" stroke-width="1.8" />
+        <ellipse cx="558" cy="232" rx="7" ry="10" fill="#0033FF" stroke="#001480" stroke-width="1.8" />
+        <ellipse cx="558" cy="258" rx="7" ry="10" fill="#0033FF" stroke="#001480" stroke-width="1.8" />
+      </svg>
+
+      <!-- CONTEÚDO CENTRAL NA LONA AZUL -->
+      <div class="ring-overlay">
+        <!-- Estado 1: Seleção de Modo -->
+        <div id="ringSelectView">
+          <div class="canvas-phase-pill canvas-blink">SELECIONE O MODO</div>
+          <div id="previewModeName" class="canvas-main-text">TREINO SACO 10M</div>
+          <div id="previewModeSummary" class="canvas-summary">5 ROUNDS • 10:10</div>
+        </div>
+
+        <!-- Estado 2: Cronômetro Ativo -->
+        <div id="ringTimerView" class="hidden" style="width:100%;">
+          <div id="activeStageName" class="canvas-phase-pill">PREPARAÇÃO</div>
+          <div id="timerDigits" class="timer-digits">00:10</div>
+          <div class="pixel-progress-track">
+            <div id="progressFill" class="pixel-progress-fill"></div>
+          </div>
+          <div id="activeRoundText" class="timer-round-tag">ROUND 1/5</div>
+          <div id="nextStageText" class="timer-next-tag">PRÓX: MOVIMENTAÇÃO</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 3. BASE: SELETOR CARROSSEL / CONTROLES DE TREINO -->
+    <section class="control-deck">
+      <!-- Painel do Carrossel (antes de entrar no modo) -->
+      <div id="selectorDeck">
+        <div class="deck-label" style="margin-bottom:8px;">◀ ESCOLHA SEU TREINO ▶</div>
+        <div class="carousel-row">
+          <button id="prevModeBtn" class="arrow-btn" type="button" aria-label="Modo anterior">◀</button>
+          <button id="confirmModeBtn" class="mode-select-btn" type="button">
+            <span id="selectorModeTitle">TREINO SACO 10M</span>
+            <span id="selectorModeHint" class="mode-select-hint">[ TOQUE PARA ENTRAR ]</span>
+          </button>
+          <button id="nextModeBtn" class="arrow-btn" type="button" aria-label="Próximo modo">▶</button>
+        </div>
+        <div id="carouselDots" class="carousel-dots"></div>
+      </div>
+
+      <!-- Painel do Cronômetro (quando o modo está ativo no ringue) -->
+      <div id="activeDeck" class="hidden">
+        <div class="active-controls-grid">
+          <button id="playPauseBtn" class="arcade-btn btn-green span-2" type="button">▶ PLAY</button>
+          <button id="skipStepBtn" class="arcade-btn btn-blue" type="button">⏭ PULAR</button>
+          <button id="restartBtn" class="arcade-btn btn-yellow" type="button">↺ REINICIAR</button>
+        </div>
+        <div class="secondary-tools-row">
+          <button id="backToMenuBtn" class="arcade-btn btn-dark" type="button">◀ MODOS</button>
+          <button id="editActiveBtn" class="arcade-btn btn-dark" type="button">✎ EDITAR</button>
+          <button id="deleteActiveBtn" class="arcade-btn btn-red" type="button">✕ EXCLUIR</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: CRIAR / EDITAR MODO -->
+  <div id="editorModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="editorTitle" class="modal-title">CRIAR MODO</h2>
+        <button id="closeEditorBtn" class="mini-btn" type="button">✕</button>
+      </div>
+
+      <form id="editorForm">
+        <input type="hidden" id="editId" />
+
+        <div class="form-group">
+          <label class="form-label" for="editName">NOME DO MODO</label>
+          <input class="form-input" id="editName" type="text" maxlength="20" placeholder="EX: SACO INSANO" required />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="editPrep">PREP. INICIAL (S)</label>
+            <input class="form-input" id="editPrep" type="number" min="0" max="120" value="10" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editRounds">ROUNDS</label>
+            <input class="form-input" id="editRounds" type="number" min="1" max="50" value="5" required />
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <span>AVISO SONORO DE 10S</span>
+          <input id="editWarn10" type="checkbox" checked style="width:20px;height:20px;accent-color:#FFE600;" />
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span class="form-label" style="margin:0;">ETAPAS DO ROUND</span>
+          <button id="addStepBtn" class="mini-btn" type="button" style="border-color:#00FF66;color:#00FF66;">+ ETAPA</button>
+        </div>
+
+        <div id="editorStepsList" class="editor-steps-list"></div>
+
+        <div class="modal-footer">
+          <button id="cancelEditorBtn" class="arcade-btn btn-dark" type="button">CANCELAR</button>
+          <button class="arcade-btn btn-green" type="submit">SALVAR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel" style="max-width:400px;">
+      <h2 id="confirmTitle" class="modal-title" style="margin-bottom:10px;">CONFIRMAR</h2>
+      <p id="confirmMessage" class="confirm-text"></p>
+      <div class="modal-footer">
+        <button id="confirmCancelBtn" class="arcade-btn btn-dark" type="button">NÃO</button>
+        <button id="confirmOkBtn" class="arcade-btn btn-red" type="button">SIM</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "boxing_timer_arcade_presets_v1";
+      const SOUND_KEY = "boxing_timer_arcade_sound_v1";
+      const TARGET_DATE = new Date(2027, 11, 1); // 1º de dezembro de 2027
+
+      const DEFAULT_PRESETS = [
+        {
+          id: "preset_saco_10",
+          name: "TREINO SACO 10M",
+          prepSec: 10,
+          rounds: 5,
+          warn10: true,
+          steps: [
+            { name: "MOVIMENTAÇÃO", durationSec: 60, color: "green" },
+            { name: "EXPLOSÃO", durationSec: 30, color: "red" },
+            { name: "DESCANSO", durationSec: 30, color: "blue" }
+          ]
+        },
+        {
+          id: "preset_boxe_classico",
+          name: "BOXE CLÁSSICO",
+          prepSec: 10,
+          rounds: 3,
+          warn10: true,
+          steps: [
+            { name: "ROUND", durationSec: 180, color: "green" },
+            { name: "DESCANSO", durationSec: 60, color: "blue" }
+          ]
+        },
+        {
+          id: "preset_full_body",
+          name: "FULL BODY",
+          prepSec: 10,
+          rounds: 8,
+          warn10: true,
+          steps: [
+            { name: "EXERCÍCIO", durationSec: 45, color: "green" },
+            { name: "DESCANSO", durationSec: 15, color: "blue" }
+          ]
+        },
+        {
+          id: "preset_corrida",
+          name: "CORRIDA PROG.",
+          prepSec: 10,
+          rounds: 6,
+          warn10: true,
+          steps: [
+            { name: "CAMINHADA", durationSec: 180, color: "blue" },
+            { name: "TROTE", durationSec: 60, color: "green" }
+          ]
+        }
+      ];
+
+      // Estado Geral
+      let presets = [];
+      let carouselIdx = 0; // Último índice = "+ CRIAR MODO"
+      let soundEnabled = true;
+      let audioCtx = null;
+      let wakeLock = null;
+      let toastTimer = null;
+      let confirmCallback = null;
+
+      // Estado do Cronômetro
+      let activePreset = null;
+      let timeline = [];
+      let currentStepIdx = 0;
+      let remainingSec = 0;
+      let isRunning = false;
+      let isFinished = false;
+      let timerInterval = null;
+      let endTimestamp = 0;
+      let lastWholeSec = -1;
+      let warned10ForIdx = -1;
+
+      // Elementos DOM
+      const countdownDisplay = document.getElementById("countdownDisplay");
+      const soundToggleBtn = document.getElementById("soundToggleBtn");
+      const testGongBtn = document.getElementById("testGongBtn");
+
+      const ringStage = document.getElementById("ringStage");
+      const ringSelectView = document.getElementById("ringSelectView");
+      const ringTimerView = document.getElementById("ringTimerView");
+      const previewModeName = document.getElementById("previewModeName");
+      const previewModeSummary = document.getElementById("previewModeSummary");
+
+      const activeStageName = document.getElementById("activeStageName");
+      const timerDigits = document.getElementById("timerDigits");
+      const progressFill = document.getElementById("progressFill");
+      const activeRoundText = document.getElementById("activeRoundText");
+      const nextStageText = document.getElementById("nextStageText");
+
+      const selectorDeck = document.getElementById("selectorDeck");
+      const activeDeck = document.getElementById("activeDeck");
+      const selectorModeTitle = document.getElementById("selectorModeTitle");
+      const selectorModeHint = document.getElementById("selectorModeHint");
+      const confirmModeBtn = document.getElementById("confirmModeBtn");
+      const carouselDots = document.getElementById("carouselDots");
+
+      const playPauseBtn = document.getElementById("playPauseBtn");
+      const skipStepBtn = document.getElementById("skipStepBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const backToMenuBtn = document.getElementById("backToMenuBtn");
+      const editActiveBtn = document.getElementById("editActiveBtn");
+      const deleteActiveBtn = document.getElementById("deleteActiveBtn");
+
+      const editorModal = document.getElementById("editorModal");
+      const editorTitle = document.getElementById("editorTitle");
+      const editorForm = document.getElementById("editorForm");
+      const editIdInput = document.getElementById("editId");
+      const editNameInput = document.getElementById("editName");
+      const editPrepInput = document.getElementById("editPrep");
+      const editRoundsInput = document.getElementById("editRounds");
+      const editWarn10Input = document.getElementById("editWarn10");
+      const editorStepsList = document.getElementById("editorStepsList");
+
+      const confirmModal = document.getElementById("confirmModal");
+      const confirmTitle = document.getElementById("confirmTitle");
+      const confirmMessage = document.getElementById("confirmMessage");
+      const confirmOkBtn = document.getElementById("confirmOkBtn");
+      const confirmCancelBtn = document.getElementById("confirmCancelBtn");
+      const toastEl = document.getElementById("toast");
+
+      // ============================
+      // ÁUDIO: GONGO DE BOXE (Web Audio API)
+      // ============================
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+        } catch (e) {}
+      }
+
+      function strikeGong(offset = 0, duration = 1.8, volume = 0.72) {
+        if (!soundEnabled) return;
+        ensureAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime + offset;
+        const freqs = [248, 496, 742, 1080, 1490];
+        const gains = [0.55, 0.3, 0.2, 0.12, 0.08];
+
+        const master = audioCtx.createGain();
+        master.gain.setValueAtTime(volume, now);
+        master.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        master.connect(audioCtx.destination);
+
+        // Ruído curto do impacto metálico
+        const bufLen = Math.floor(audioCtx.sampleRate * 0.07);
+        const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+          ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.25));
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buf;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = 1750;
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.35, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(master);
+        noise.start(now);
+
+        freqs.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = i % 2 === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.992, now + duration);
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(gains[i], now);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + duration * (i < 2 ? 1 : 0.72));
+          osc.connect(g);
+          g.connect(master);
+          osc.start(now);
+          osc.stop(now + duration + 0.04);
+        });
+      }
+
+      function playPhaseBell() { strikeGong(0, 1.3, 0.75); }
+      function playRestBell() { strikeGong(0, 0.8, 0.7); strikeGong(0.26, 1.25, 0.74); }
+      function playFinishBell() { strikeGong(0, 0.7, 0.8); strikeGong(0.25, 0.7, 0.8); strikeGong(0.5, 2.0, 0.9); }
+
+      function playWarnClack() {
+        if (!soundEnabled) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        const tap = (offset) => {
+          const now = audioCtx.currentTime + offset;
+          const osc = audioCtx.createOscillator();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(920, now);
+          osc.frequency.exponentialRampToValueAtTime(420, now + 0.045);
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(0.28, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        };
+        tap(0); tap(0.14); tap(0.28);
+      }
+
+      // ============================
+      // WAKE LOCK API
+      // ============================
+      async function requestWakeLock() {
+        try {
+          if ("wakeLock" in navigator && !wakeLock) {
+            wakeLock = await navigator.wakeLock.request("screen");
+            wakeLock.addEventListener("release", () => { wakeLock = null; });
+          }
+        } catch (e) {}
+      }
+
+      function releaseWakeLock() {
+        if (wakeLock) {
+          wakeLock.release().catch(() => {});
+          wakeLock = null;
+        }
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && isRunning) requestWakeLock();
+      });
+
+      // ============================
+      // UTILITÁRIOS & STORAGE
+      // ============================
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2000);
+      }
+
+      function formatMMSS(sec) {
+        const total = Math.max(0, Math.ceil(sec));
+        const m = Math.floor(total / 60);
+        const s = total % 60;
+        return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+      }
+
+      function getPresetTotalSec(preset) {
+        const roundSum = preset.steps.reduce((acc, st) => acc + (Number(st.durationSec) || 0), 0);
+        return (Number(preset.prepSec) || 0) + roundSum * (Number(preset.rounds) || 1);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : null;
+          presets = Array.isArray(parsed) && parsed.length > 0
+            ? parsed
+            : JSON.parse(JSON.stringify(DEFAULT_PRESETS));
+        } catch (e) {
+          presets = JSON.parse(JSON.stringify(DEFAULT_PRESETS));
+        }
+
+        try {
+          const s = localStorage.getItem(SOUND_KEY);
+          if (s !== null) soundEnabled = s === "1";
+        } catch (e) {}
+        updateSoundBtn();
+      }
+
+      function savePresets() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(presets)); } catch (e) {}
+      }
+
+      function updateSoundBtn() {
+        soundToggleBtn.textContent = soundEnabled ? "🔊 ON" : "🔇 OFF";
+        soundToggleBtn.classList.toggle("muted", !soundEnabled);
+      }
+
+      function updateCountdown() {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const target = new Date(TARGET_DATE.getFullYear(), TARGET_DATE.getMonth(), TARGET_DATE.getDate());
+        const days = Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+
+        if (days > 1) countdownDisplay.textContent = `FALTAM ${days} DIAS`;
+        else if (days === 1) countdownDisplay.textContent = "FALTA 1 DIA!";
+        else if (days === 0) countdownDisplay.textContent = "É HOJE! LUTA!";
+        else countdownDisplay.textContent = `${Math.abs(days)} DIAS PÓS-LUTA`;
+      }
+
+      // ============================
+      // SELETOR CARROSSEL
+      // ============================
+      function getTotalCarouselItems() {
+        return presets.length + 1; // presets + "+ CRIAR MODO"
+      }
+
+      function renderCarousel() {
+        const total = getTotalCarouselItems();
+        if (carouselIdx >= total) carouselIdx = 0;
+        if (carouselIdx < 0) carouselIdx = total - 1;
+
+        const isCreate = carouselIdx === presets.length;
+        confirmModeBtn.classList.toggle("create-mode", isCreate);
+
+        if (isCreate) {
+          selectorModeTitle.textContent = "+ CRIAR MODO";
+          selectorModeHint.textContent = "[ NOVO TREINO ]";
+          previewModeName.textContent = "+ CRIAR MODO";
+          previewModeSummary.textContent = "PERSONALIZE ROUNDS E TEMPOS";
+        } else {
+          const p = presets[carouselIdx];
+          const totalSec = getPresetTotalSec(p);
+          selectorModeTitle.textContent = p.name;
+          selectorModeHint.textContent = "[ SELECIONAR ]";
+          previewModeName.textContent = p.name;
+          previewModeSummary.textContent = `${p.rounds} ROUNDS • ${formatMMSS(totalSec)}`;
+        }
+
+        // Pontinhos indicadores
+        carouselDots.innerHTML = "";
+        for (let i = 0; i < total; i++) {
+          const d = document.createElement("span");
+          d.className = "dot" + (i === carouselIdx ? " active" : "");
+          carouselDots.appendChild(d);
+        }
+      }
+
+      function shiftCarousel(delta) {
+        carouselIdx = (carouselIdx + delta + getTotalCarouselItems()) % getTotalCarouselItems();
+        renderCarousel();
+        ensureAudio();
+        if (soundEnabled && audioCtx) {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(520, now);
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(0.06, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.045);
+        }
+      }
+
+      // ============================
+      // MODO ATIVO NO RINGUE
+      // ============================
+      function buildTimeline(preset) {
+        const list = [];
+        if (Number(preset.prepSec) > 0) {
+          list.push({
+            name: "PREPARAÇÃO",
+            durationSec: Number(preset.prepSec),
+            color: "yellow",
+            round: 0,
+            totalRounds: Number(preset.rounds)
+          });
+        }
+        for (let r = 1; r <= Number(preset.rounds); r++) {
+          preset.steps.forEach((st) => {
+            list.push({
+              name: st.name.toUpperCase(),
+              durationSec: Number(st.durationSec),
+              color: st.color || "green",
+              round: r,
+              totalRounds: Number(preset.rounds)
+            });
+          });
+        }
+        return list;
+      }
+
+      function enterMode(preset) {
+        activePreset = preset;
+        timeline = buildTimeline(preset);
+        currentStepIdx = 0;
+        isFinished = false;
+        isRunning = false;
+        warned10ForIdx = -1;
+        remainingSec = timeline[0].durationSec;
+        lastWholeSec = Math.ceil(remainingSec);
+
+        ringSelectView.classList.add("hidden");
+        ringTimerView.classList.remove("hidden");
+        selectorDeck.classList.add("hidden");
+        activeDeck.classList.remove("hidden");
+
+        playPauseBtn.textContent = "▶ PLAY";
+        updateTimerView();
+      }
+
+      function exitToSelector() {
+        pauseTimer();
+        activePreset = null;
+        ringStage.className = "ring-stage";
+        ringTimerView.classList.add("hidden");
+        ringSelectView.classList.remove("hidden");
+        activeDeck.classList.add("hidden");
+        selectorDeck.classList.remove("hidden");
+        renderCarousel();
+      }
+
+      function startOrResumeTimer() {
+        if (isFinished) {
+          restartWorkout();
+          return;
+        }
+        ensureAudio();
+        const isFreshStart =
+          currentStepIdx === 0 &&
+          Math.abs(remainingSec - timeline[0].durationSec) < 0.05;
+
+        if (isFreshStart) {
+          if (timeline[0].color === "yellow") strikeGong(0, 1.0, 0.55);
+          else playPhaseBell();
+        }
+
+        isRunning = true;
+        endTimestamp = Date.now() + remainingSec * 1000;
+        playPauseBtn.textContent = "⏸ PAUSE";
+        playPauseBtn.classList.remove("btn-green");
+        playPauseBtn.classList.add("btn-yellow");
+        requestWakeLock();
+
+        clearInterval(timerInterval);
+        timerInterval = setInterval(tick, 100);
+      }
+
+      function pauseTimer() {
+        isRunning = false;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        playPauseBtn.textContent = "▶ PLAY";
+        playPauseBtn.classList.remove("btn-yellow");
+        playPauseBtn.classList.add("btn-green");
+        releaseWakeLock();
+      }
+
+      function tick() {
+        if (!isRunning) return;
+        const leftMs = endTimestamp - Date.now();
+        remainingSec = Math.max(0, leftMs / 1000);
+        const whole = Math.ceil(remainingSec);
+
+        if (whole !== lastWholeSec) {
+          lastWholeSec = whole;
+          if (
+            activePreset.warn10 !== false &&
+            whole === 10 &&
+            timeline[currentStepIdx].durationSec > 12 &&
+            warned10ForIdx !== currentStepIdx
+          ) {
+            warned10ForIdx = currentStepIdx;
+            playWarnClack();
+          }
+        }
+
+        if (leftMs <= 0) {
+          advanceStep(true);
+          return;
+        }
+
+        updateTimerView();
+      }
+
+      function advanceStep(withSound) {
+        if (currentStepIdx + 1 >= timeline.length) {
+          finishWorkout();
+          return;
+        }
+        currentStepIdx += 1;
+        remainingSec = timeline[currentStepIdx].durationSec;
+        lastWholeSec = Math.ceil(remainingSec);
+        warned10ForIdx = -1;
+        endTimestamp = Date.now() + remainingSec * 1000;
+
+        if (withSound) {
+          if (timeline[currentStepIdx].color === "blue") playRestBell();
+          else playPhaseBell();
+        }
+        updateTimerView();
+      }
+
+      function restartWorkout() {
+        if (!activePreset) return;
+        pauseTimer();
+        isFinished = false;
+        currentStepIdx = 0;
+        remainingSec = timeline[0].durationSec;
+        lastWholeSec = Math.ceil(remainingSec);
+        warned10ForIdx = -1;
+        updateTimerView();
+      }
+
+      function finishWorkout() {
+        isRunning = false;
+        isFinished = true;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        remainingSec = 0;
+        releaseWakeLock();
+        playFinishBell();
+
+        ringStage.className = "ring-stage phase-done";
+        activeStageName.textContent = "FIM DE LUTA!";
+        timerDigits.textContent = "00:00";
+        progressFill.style.width = "100%";
+        activeRoundText.textContent = "TREINO CONCLUÍDO";
+        nextStageText.textContent = "BOM DESCANSO!";
+        playPauseBtn.textContent = "↺ REINICIAR";
+        playPauseBtn.classList.remove("btn-yellow");
+        playPauseBtn.classList.add("btn-green");
+      }
+
+      function updateTimerView() {
+        if (isFinished || !timeline[currentStepIdx]) return;
+        const step = timeline[currentStepIdx];
+
+        ringStage.className = `ring-stage phase-${step.color}`;
+        activeStageName.textContent = step.name;
+        timerDigits.textContent = formatMMSS(remainingSec);
+        activeRoundText.textContent =
+          step.round === 0 ? "PREPARAÇÃO" : `ROUND ${step.round}/${step.totalRounds}`;
+
+        const elapsed = step.durationSec - remainingSec;
+        const pct = Math.min(100, Math.max(0, (elapsed / step.durationSec) * 100));
+        progressFill.style.width = `${pct}%`;
+
+        const next = timeline[currentStepIdx + 1];
+        nextStageText.textContent = next ? `PRÓX: ${next.name}` : "ÚLTIMA ETAPA";
+      }
+
+      // ============================
+      // EDITOR (CRIAR / EDITAR)
+      // ============================
+      function openEditor(preset = null) {
+        if (preset) {
+          editorTitle.textContent = "EDITAR MODO";
+          editIdInput.value = preset.id;
+          editNameInput.value = preset.name;
+          editPrepInput.value = preset.prepSec;
+          editRoundsInput.value = preset.rounds;
+          editWarn10Input.checked = preset.warn10 !== false;
+          renderEditorSteps(preset.steps);
+        } else {
+          editorTitle.textContent = "CRIAR MODO";
+          editIdInput.value = "";
+          editNameInput.value = "";
+          editPrepInput.value = 10;
+          editRoundsInput.value = 5;
+          editWarn10Input.checked = true;
+          renderEditorSteps([
+            { name: "MOVIMENTAÇÃO", durationSec: 60, color: "green" },
+            { name: "EXPLOSÃO", durationSec: 30, color: "red" },
+            { name: "DESCANSO", durationSec: 30, color: "blue" }
+          ]);
+        }
+        editorModal.classList.remove("hidden");
+      }
+
+      function closeEditor() {
+        editorModal.classList.add("hidden");
+      }
+
+      function renderEditorSteps(steps) {
+        editorStepsList.innerHTML = "";
+        steps.forEach((st) => appendEditorStep(st));
+      }
+
+      function appendEditorStep(st = { name: "ETAPA", durationSec: 60, color: "green" }) {
+        const m = Math.floor((Number(st.durationSec) || 0) / 60);
+        const s = (Number(st.durationSec) || 0) % 60;
+        const row = document.createElement("div");
+        row.className = "editor-step-item";
+        row.innerHTML = `
+          <div class="editor-step-top">
+            <input class="form-input step-name" type="text" maxlength="18" value="${escapeHtml(st.name)}" placeholder="NOME" required />
+            <button type="button" class="mini-btn remove-step-btn" style="color:#ff6b6b;border-color:#ff2a2a;">✕</button>
+          </div>
+          <div class="editor-step-bottom">
+            <div>
+              <label class="form-label">MIN</label>
+              <input class="form-input step-min" type="number" min="0" max="59" value="${m}" required />
+            </div>
+            <div>
+              <label class="form-label">SEG</label>
+              <input class="form-input step-sec" type="number" min="0" max="59" value="${s}" required />
+            </div>
+            <div>
+              <label class="form-label">COR</label>
+              <select class="form-select step-color">
+                <option value="green" ${st.color === "green" ? "selected" : ""}>VERDE</option>
+                <option value="red" ${st.color === "red" ? "selected" : ""}>VERMELHO</option>
+                <option value="blue" ${st.color === "blue" ? "selected" : ""}>AZUL</option>
+                <option value="yellow" ${st.color === "yellow" ? "selected" : ""}>AMARELO</option>
+              </select>
+            </div>
+          </div>
+        `;
+        row.querySelector(".remove-step-btn").addEventListener("click", () => {
+          if (editorStepsList.children.length <= 1) {
+            showToast("MÍNIMO 1 ETAPA");
+            return;
+          }
+          row.remove();
+        });
+        editorStepsList.appendChild(row);
+      }
+
+      editorForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = editNameInput.value.trim().toUpperCase();
+        const prepSec = Math.max(0, parseInt(editPrepInput.value, 10) || 0);
+        const rounds = Math.max(1, parseInt(editRoundsInput.value, 10) || 1);
+        const warn10 = editWarn10Input.checked;
+
+        const rows = Array.from(editorStepsList.querySelectorAll(".editor-step-item"));
+        const steps = [];
+        for (const r of rows) {
+          const sName = (r.querySelector(".step-name").value.trim() || "ETAPA").toUpperCase();
+          const m = Math.max(0, parseInt(r.querySelector(".step-min").value, 10) || 0);
+          const s = Math.max(0, parseInt(r.querySelector(".step-sec").value, 10) || 0);
+          const durationSec = m * 60 + s;
+          if (durationSec <= 0) {
+            showToast("DURAÇÃO > 0s!");
+            return;
+          }
+          steps.push({ name: sName, durationSec, color: r.querySelector(".step-color").value });
+        }
+
+        const existingId = editIdInput.value;
+        if (existingId) {
+          const idx = presets.findIndex((p) => p.id === existingId);
+          if (idx !== -1) {
+            presets[idx] = { id: existingId, name, prepSec, rounds, warn10, steps };
+            savePresets();
+            showToast("MODO ATUALIZADO!");
+            if (activePreset && activePreset.id === existingId) {
+              enterMode(presets[idx]);
+            }
+          }
+        } else {
+          const newPreset = {
+            id: "preset_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+            name,
+            prepSec,
+            rounds,
+            warn10,
+            steps
+          };
+          presets.push(newPreset);
+          savePresets();
+          carouselIdx = presets.length - 1;
+          renderCarousel();
+          showToast("MODO SALVO!");
+        }
+
+        closeEditor();
+      });
+
+      function openConfirm(title, msg, cb) {
+        confirmTitle.textContent = title;
+        confirmMessage.textContent = msg;
+        confirmCallback = cb;
+        confirmModal.classList.remove("hidden");
+      }
+
+      // ============================
+      // EVENTOS
+      // ============================
+      document.getElementById("prevModeBtn").addEventListener("click", () => shiftCarousel(-1));
+      document.getElementById("nextModeBtn").addEventListener("click", () => shiftCarousel(1));
+
+      confirmModeBtn.addEventListener("click", () => {
+        if (carouselIdx === presets.length) {
+          openEditor(null);
+        } else {
+          enterMode(presets[carouselIdx]);
+        }
+      });
+
+      playPauseBtn.addEventListener("click", () => {
+        if (isRunning) pauseTimer();
+        else startOrResumeTimer();
+      });
+
+      skipStepBtn.addEventListener("click", () => advanceStep(false));
+      restartBtn.addEventListener("click", restartWorkout);
+      backToMenuBtn.addEventListener("click", exitToSelector);
+
+      editActiveBtn.addEventListener("click", () => {
+        if (activePreset) {
+          pauseTimer();
+          openEditor(activePreset);
+        }
+      });
+
+      deleteActiveBtn.addEventListener("click", () => {
+        if (!activePreset) return;
+        if (presets.length <= 1) {
+          showToast("MANTENHA 1 MODO!");
+          return;
+        }
+        openConfirm("EXCLUIR MODO", `DESEJA EXCLUIR "${activePreset.name}"?`, () => {
+          presets = presets.filter((p) => p.id !== activePreset.id);
+          savePresets();
+          carouselIdx = 0;
+          exitToSelector();
+          showToast("EXCLUÍDO!");
+        });
+      });
+
+      testGongBtn.addEventListener("click", () => {
+        ensureAudio();
+        strikeGong(0, 1.5, 0.78);
+        showToast(soundEnabled ? "GONGO!" : "SOM DESLIGADO");
+      });
+
+      soundToggleBtn.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        try { localStorage.setItem(SOUND_KEY, soundEnabled ? "1" : "0"); } catch (e) {}
+        updateSoundBtn();
+        showToast(soundEnabled ? "SOM LIGADO" : "SOM MUDO");
+      });
+
+      document.getElementById("closeEditorBtn").addEventListener("click", closeEditor);
+      document.getElementById("cancelEditorBtn").addEventListener("click", closeEditor);
+      document.getElementById("addStepBtn").addEventListener("click", () => appendEditorStep());
+
+      confirmCancelBtn.addEventListener("click", () => {
+        confirmModal.classList.add("hidden");
+        confirmCallback = null;
+      });
+      confirmOkBtn.addEventListener("click", () => {
+        confirmModal.classList.add("hidden");
+        if (typeof confirmCallback === "function") {
+          confirmCallback();
+          confirmCallback = null;
+        }
+      });
+
+      // Inicialização
+      loadState();
+      updateCountdown();
+      renderCarousel();
+    })();
+  </script>
+</body>
+</html>
