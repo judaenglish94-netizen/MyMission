@@ -4,25 +4,29 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Timer</title>
-  <meta name="theme-color" content="#090b10" />
+  <meta name="theme-color" content="#05050a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Timer" />
   <link rel="apple-touch-icon" href="./boxingicon.png" />
   <link rel="icon" type="image/png" href="./boxingicon.png" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #090b10;
-      --panel: #141824;
-      --border: #2a3142;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #ffe600;
-      --danger: #ff2a2a;
-      --ok: #22c55e;
-      --rest: #3b82f6;
-      --prep: #f59e0b;
+      --bg: #05050a;
+      --bg-grid: #11162a;
+      --panel: #101426;
+      --border: #ffffff;
+      --text: #ffffff;
+      --muted: #b8c4e0;
+      --yellow: #ffe600;
+      --red: #ff1e1e;
+      --green: #00e65c;
+      --blue: #0044ff;
+      --orange: #ff9900;
     }
 
     * {
@@ -34,14 +38,23 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(circle at top, #182036 0%, var(--bg) 65%);
+      background-color: var(--bg);
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.03) 0px,
+          rgba(255, 255, 255, 0.03) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        radial-gradient(circle at 50% 25%, #192248 0%, #05050a 72%);
       color: var(--text);
-      font-family: "Courier New", Courier, monospace;
+      font-family: "Press Start 2P", "Courier New", Courier, monospace;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 14px 20px;
+      padding: 14px 12px 20px;
       overflow-x: hidden;
     }
 
@@ -52,28 +65,30 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 6px;
+      padding-bottom: 10px;
+      border-bottom: 4px solid #232c4d;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
 
     .brand img {
-      width: 34px;
-      height: 34px;
-      border-radius: 6px;
-      border: 2px solid var(--border);
+      width: 38px;
+      height: 38px;
+      border: 3px solid var(--yellow);
+      background: #000;
       image-rendering: pixelated;
+      box-shadow: 0 3px 0 #000;
     }
 
     .brand-title {
-      font-size: 1.05rem;
-      font-weight: 900;
-      letter-spacing: 2px;
-      color: var(--accent);
+      font-size: 0.95rem;
+      color: var(--yellow);
+      text-shadow: 3px 3px 0 #c90000;
+      letter-spacing: 1px;
       text-transform: uppercase;
     }
 
@@ -84,27 +99,26 @@
     }
 
     .icon-btn {
-      background: var(--panel);
-      color: var(--text);
-      border: 2px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 0.78rem;
-      font-weight: 700;
+      background: #1a2140;
+      color: #fff;
+      border: 3px solid var(--border);
+      padding: 7px 9px;
+      font-size: 0.56rem;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
       font-family: inherit;
+      box-shadow: 0 4px 0 #000;
+      text-transform: uppercase;
     }
 
     .icon-btn:active {
-      transform: translateY(1px);
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #000;
     }
 
     .icon-btn.muted {
-      opacity: 0.5;
-      border-color: var(--danger);
+      background: #470a0a;
+      border-color: var(--red);
+      color: #ffb3b3;
     }
 
     main {
@@ -115,14 +129,15 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
+      gap: 18px;
+      padding: 10px 0;
     }
 
-    /* Ringue SVG */
+    /* Ringue Arcade */
     .ring-wrapper {
       position: relative;
       width: 100%;
-      max-width: 430px;
+      max-width: 440px;
       aspect-ratio: 16 / 10;
       display: flex;
       align-items: center;
@@ -133,7 +148,7 @@
       width: 100%;
       height: 100%;
       display: block;
-      filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.65));
+      filter: drop-shadow(0 12px 0 rgba(0, 0, 0, 0.75));
     }
 
     .ring-overlay {
@@ -143,72 +158,67 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding-top: 10%;
+      padding-top: 8%;
       padding-bottom: 18%;
       text-align: center;
       pointer-events: none;
     }
 
     .phase-badge {
-      font-size: 0.78rem;
-      font-weight: 900;
-      letter-spacing: 2px;
+      font-size: 0.62rem;
+      letter-spacing: 1px;
       text-transform: uppercase;
-      padding: 3px 10px;
-      border-radius: 4px;
-      background: rgba(0, 0, 0, 0.78);
-      border: 2px solid var(--accent);
-      color: var(--accent);
-      margin-bottom: 4px;
+      padding: 5px 10px;
+      background: #000;
+      border: 3px solid var(--yellow);
+      color: var(--yellow);
+      margin-bottom: 8px;
+      box-shadow: 0 3px 0 #000;
     }
 
     .timer-display {
-      font-size: clamp(2.8rem, 12vw, 4.4rem);
-      font-weight: 900;
+      font-size: clamp(2rem, 9.5vw, 3.1rem);
       line-height: 1;
       letter-spacing: 2px;
       color: #ffffff;
-      text-shadow: 0 3px 0 #000, 0 0 18px rgba(0, 0, 0, 0.85);
+      text-shadow: 4px 4px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000;
     }
 
     .round-info {
-      font-size: 0.85rem;
-      font-weight: 800;
+      font-size: 0.56rem;
       color: #fff;
-      text-shadow: 0 2px 0 #000;
-      margin-top: 4px;
-      background: rgba(0, 0, 0, 0.55);
-      padding: 2px 10px;
-      border-radius: 99px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 2px solid #fff;
+      padding: 4px 9px;
+      margin-top: 8px;
+      text-shadow: 2px 2px 0 #000;
     }
 
     .progress-track {
-      width: 58%;
-      height: 7px;
-      background: rgba(0, 0, 0, 0.7);
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      border-radius: 99px;
-      overflow: hidden;
-      margin-top: 6px;
+      width: 56%;
+      height: 10px;
+      background: #000;
+      border: 2px solid #fff;
+      margin-top: 8px;
     }
 
     .progress-fill {
       height: 100%;
       width: 0%;
-      background: var(--accent);
+      background: var(--yellow);
       transition: width 0.1s linear;
     }
 
     .preset-summary {
-      font-size: 0.76rem;
-      color: #e2e8f0;
-      text-shadow: 0 2px 0 #000;
+      font-size: 0.5rem;
+      color: var(--yellow);
+      text-shadow: 2px 2px 0 #000;
       max-width: 72%;
-      margin-top: 6px;
-      line-height: 1.3;
+      margin-top: 8px;
+      line-height: 1.5;
     }
 
-    /* Seletor estilo videogame retrô */
+    /* Seletor estilo Nintendo */
     .carousel-box {
       width: 100%;
       display: flex;
@@ -218,57 +228,57 @@
     }
 
     .arrow-btn {
-      width: 52px;
-      height: 56px;
-      background: var(--panel);
-      color: var(--accent);
-      border: 3px solid var(--border);
-      border-radius: 10px;
-      font-size: 1.4rem;
-      font-weight: 900;
+      width: 56px;
+      height: 60px;
+      background: #141b36;
+      color: var(--yellow);
+      border: 4px solid #fff;
+      font-family: inherit;
+      font-size: 1.15rem;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 0 #000;
+      box-shadow: 0 6px 0 #000;
     }
 
     .arrow-btn:active {
-      transform: translateY(2px);
+      transform: translateY(4px);
       box-shadow: 0 2px 0 #000;
     }
 
     .select-mode-btn {
       flex: 1;
-      height: 56px;
-      background: #1d4ed8;
+      height: 60px;
+      background: var(--blue);
       color: #fff;
-      border: 3px solid var(--accent);
-      border-radius: 10px;
+      border: 4px solid var(--yellow);
       font-family: inherit;
-      font-size: 1rem;
-      font-weight: 900;
-      letter-spacing: 1px;
+      font-size: 0.7rem;
+      line-height: 1.35;
       text-transform: uppercase;
       cursor: pointer;
-      box-shadow: 0 4px 0 #000;
-      padding: 0 10px;
+      box-shadow: 0 6px 0 #000;
+      text-shadow: 2px 2px 0 #000;
+      padding: 0 8px;
     }
 
     .select-mode-btn.create {
-      background: #15803d;
+      background: #008a32;
+      border-color: #fff;
     }
 
     .select-mode-btn:active {
-      transform: translateY(2px);
+      transform: translateY(4px);
       box-shadow: 0 2px 0 #000;
     }
 
+    /* Controles */
     .controls-panel {
       width: 100%;
       display: none;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
 
     .controls-row {
@@ -279,55 +289,55 @@
 
     .ctrl-btn {
       flex: 1;
-      padding: 13px 8px;
-      border-radius: 10px;
-      border: 3px solid var(--border);
-      background: var(--panel);
-      color: var(--text);
+      padding: 13px 6px;
+      border: 4px solid #fff;
+      background: #1a2140;
+      color: #fff;
       font-family: inherit;
-      font-size: 0.9rem;
-      font-weight: 900;
+      font-size: 0.62rem;
       text-transform: uppercase;
       cursor: pointer;
-      box-shadow: 0 4px 0 #000;
+      box-shadow: 0 5px 0 #000;
+      text-shadow: 2px 2px 0 #000;
     }
 
     .ctrl-btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 2px 0 #000;
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #000;
     }
 
     .ctrl-btn.play {
-      background: #16a34a;
-      border-color: #86efac;
-      color: #fff;
+      background: #00a83e;
+      border-color: var(--yellow);
       flex: 2;
-      font-size: 1.05rem;
+      font-size: 0.78rem;
     }
 
     .ctrl-btn.pause {
-      background: #ca8a04;
-      border-color: var(--accent);
-      color: #fff;
+      background: #d97706;
+      border-color: var(--yellow);
       flex: 2;
-      font-size: 1.05rem;
+      font-size: 0.78rem;
     }
 
     .ctrl-btn.small {
-      padding: 9px 6px;
-      font-size: 0.75rem;
+      padding: 10px 4px;
+      font-size: 0.54rem;
     }
 
     .ctrl-btn.danger {
-      border-color: #7f1d1d;
-      color: #fca5a5;
+      background: #5c0c0c;
+      border-color: var(--red);
+      color: #ffcccc;
     }
 
-    /* Botões PWA */
+    /* Rodapé PWA */
     footer {
       width: 100%;
       max-width: 460px;
-      margin-top: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 4px solid #232c4d;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -336,29 +346,30 @@
     }
 
     .install-btn {
-      background: var(--panel);
-      color: var(--text);
-      border: 2px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
+      background: #101426;
+      color: #fff;
+      border: 3px solid #fff;
+      padding: 8px 10px;
       font-family: inherit;
-      font-size: 0.76rem;
-      font-weight: 800;
+      font-size: 0.52rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      box-shadow: 0 4px 0 #000;
+      text-transform: uppercase;
     }
 
     .install-btn:active {
-      transform: translateY(1px);
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #000;
     }
 
-    /* Modal */
+    /* Modais */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.85);
+      background: rgba(0, 0, 0, 0.88);
       display: none;
       align-items: center;
       justify-content: center;
@@ -375,44 +386,44 @@
       max-width: 460px;
       max-height: 90vh;
       overflow-y: auto;
-      background: var(--panel);
-      border: 3px solid var(--accent);
-      border-radius: 12px;
+      background: #0d1224;
+      border: 4px solid var(--yellow);
       padding: 16px;
-      color: var(--text);
+      color: #fff;
+      box-shadow: 0 8px 0 #000;
     }
 
     .modal h2 {
-      margin: 0 0 12px;
-      font-size: 1.05rem;
-      color: var(--accent);
+      margin: 0 0 14px;
+      font-size: 0.78rem;
+      color: var(--yellow);
+      text-shadow: 2px 2px 0 #c90000;
       text-transform: uppercase;
-      letter-spacing: 1px;
+      line-height: 1.4;
     }
 
     .field {
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .field label {
       display: block;
-      font-size: 0.76rem;
+      font-size: 0.54rem;
       color: var(--muted);
-      margin-bottom: 4px;
-      font-weight: 700;
+      margin-bottom: 6px;
       text-transform: uppercase;
+      line-height: 1.4;
     }
 
     .field input,
     .field select {
       width: 100%;
-      padding: 9px 10px;
-      border-radius: 8px;
-      border: 2px solid var(--border);
-      background: #0b0e16;
+      padding: 10px 8px;
+      border: 3px solid #fff;
+      background: #05070e;
       color: #fff;
       font-family: inherit;
-      font-size: 0.9rem;
+      font-size: 0.65rem;
       user-select: text;
     }
 
@@ -423,83 +434,88 @@
     }
 
     .time-control button {
-      width: 38px;
-      height: 38px;
-      background: #1e293b;
-      color: var(--accent);
-      border: 2px solid var(--border);
-      border-radius: 8px;
-      font-weight: 900;
-      font-size: 1rem;
+      width: 44px;
+      height: 40px;
+      background: #1a2140;
+      color: var(--yellow);
+      border: 3px solid #fff;
+      font-family: inherit;
+      font-size: 0.65rem;
       cursor: pointer;
+      box-shadow: 0 3px 0 #000;
+    }
+
+    .time-control button:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #000;
     }
 
     .time-control input {
       text-align: center;
-      font-weight: 800;
     }
 
     .preset-chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
-      margin-top: 6px;
+      gap: 6px;
+      margin-top: 8px;
     }
 
     .chip {
-      background: #0f172a;
-      color: #cbd5e1;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 0.72rem;
+      background: #05070e;
+      color: var(--yellow);
+      border: 2px solid #64748b;
+      padding: 5px 7px;
+      font-size: 0.5rem;
       font-family: inherit;
       cursor: pointer;
     }
 
     .chip:active {
-      background: var(--accent);
+      background: var(--yellow);
       color: #000;
+      border-color: #fff;
     }
 
     .step-card {
-      background: #0b0e16;
-      border: 2px solid var(--border);
-      border-radius: 10px;
+      background: #080b16;
+      border: 3px solid #3b4b7a;
       padding: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .step-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
-      font-size: 0.78rem;
-      color: var(--accent);
-      font-weight: 800;
+      margin-bottom: 10px;
+      font-size: 0.58rem;
+      color: var(--yellow);
     }
 
     .checkbox-row {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.82rem;
-      margin: 10px 0;
+      font-size: 0.52rem;
+      margin: 12px 0;
+      line-height: 1.5;
     }
 
     .checkbox-row input {
-      width: auto;
+      width: 18px;
+      height: 18px;
     }
 
     .ios-steps {
-      font-size: 0.88rem;
-      line-height: 1.5;
+      font-size: 0.58rem;
+      line-height: 1.8;
       color: #e2e8f0;
+      padding-left: 18px;
     }
 
     .ios-steps li {
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
   </style>
 </head>
@@ -511,7 +527,7 @@
     </div>
     <div class="top-actions">
       <button class="icon-btn" id="testGongBtn" title="Testar gongo">Gongo</button>
-      <button class="icon-btn" id="muteBtn">Som: ON</button>
+      <button class="icon-btn" id="muteBtn">Som:ON</button>
     </div>
   </header>
 
@@ -556,9 +572,9 @@
       </svg>
 
       <div class="ring-overlay">
-        <div class="phase-badge" id="phaseBadge">SELECIONE O MODO</div>
+        <div class="phase-badge" id="phaseBadge">SELECIONE</div>
         <div class="timer-display" id="timerDisplay">00:00</div>
-        <div class="round-info" id="roundInfo">USE AS SETAS ABAIXO</div>
+        <div class="round-info" id="roundInfo">USE AS SETAS</div>
         <div class="progress-track" id="progressTrack" style="display:none;">
           <div class="progress-fill" id="progressFill"></div>
         </div>
@@ -569,7 +585,7 @@
     <!-- Seletor retrô -->
     <div class="carousel-box" id="carouselBox">
       <button class="arrow-btn" id="prevModeBtn" aria-label="Anterior">&#9664;</button>
-      <button class="select-mode-btn" id="selectModeBtn">CARREGANDO...</button>
+      <button class="select-mode-btn" id="selectModeBtn">CARREGANDO</button>
       <button class="arrow-btn" id="nextModeBtn" aria-label="Próximo">&#9654;</button>
     </div>
 
@@ -583,23 +599,23 @@
       <div class="controls-row">
         <button class="ctrl-btn small" id="backModesBtn">MODOS</button>
         <button class="ctrl-btn small" id="editModeBtn">EDITAR</button>
-        <button class="ctrl-btn small danger" id="deleteModeBtn">EXCLUIR</button>
+        <button class="ctrl-btn small danger" id="deleteModeBtn">APAGAR</button>
       </div>
     </div>
   </main>
 
   <footer>
     <button class="install-btn" id="installAndroidBtn">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="#22c55e" xmlns="http://www.w3.org/2000/svg">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#00e65c" xmlns="http://www.w3.org/2000/svg">
         <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.43 11.43 0 00-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.83 10.9 3.63 12.8 3.23 15h17.54c-.4-2.2-1.6-4.1-3.17-5.52zM9 12.75a1 1 0 110-2 1 1 0 010 2zm6 0a1 1 0 110-2 1 1 0 010 2z"/>
       </svg>
-      Instalar Android
+      Android
     </button>
     <button class="install-btn" id="installIosBtn">
       <svg width="15" height="16" viewBox="0 0 24 24" fill="#ffffff" xmlns="http://www.w3.org/2000/svg">
         <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.68-.83 1.14-1.99 1.01-3.14-.98.04-2.17.65-2.87 1.47-.62.72-1.17 1.9-1.02 3.03 1.09.08 2.21-.55 2.88-1.36z"/>
       </svg>
-      Instalar iOS
+      iOS
     </button>
   </footer>
 
@@ -612,7 +628,7 @@
         <input type="text" id="modeNameInput" placeholder="Ex: Sprint Corrida" />
       </div>
       <div class="field">
-        <label>Preparação inicial (segundos)</label>
+        <label>Preparação inicial (seg)</label>
         <div class="time-control">
           <button type="button" onclick="adjustPrep(-5)">-5</button>
           <input type="number" id="prepInput" min="0" max="120" value="10" />
@@ -626,7 +642,7 @@
         </div>
       </div>
       <div class="field">
-        <label>Número de rounds / ciclos</label>
+        <label>Rounds / Ciclos</label>
         <div class="time-control">
           <button type="button" onclick="adjustRounds(-1)">-</button>
           <input type="number" id="roundsInput" min="1" max="50" value="5" />
@@ -639,10 +655,10 @@
       </div>
 
       <div id="stepsContainer"></div>
-      <button type="button" class="ctrl-btn small" id="addStepBtn" style="width:100%;margin-bottom:12px;">+ Adicionar etapa</button>
+      <button type="button" class="ctrl-btn small" id="addStepBtn" style="width:100%;margin-bottom:12px;">+ Etapa</button>
 
       <div class="controls-row">
-        <button type="button" class="ctrl-btn" id="cancelEditorBtn">Cancelar</button>
+        <button type="button" class="ctrl-btn" id="cancelEditorBtn">Voltar</button>
         <button type="button" class="ctrl-btn play" id="saveModeBtn">Salvar</button>
       </div>
     </div>
@@ -651,14 +667,14 @@
   <!-- Modal iOS -->
   <div class="modal-backdrop" id="iosModal">
     <div class="modal">
-      <h2>Instalar no iPhone / iPad</h2>
+      <h2>Instalar no iOS</h2>
       <ol class="ios-steps">
-        <li>Abra este site no navegador <strong>Safari</strong>.</li>
-        <li>Toque no ícone de <strong>Compartilhar</strong> (quadrado com seta para cima) na barra inferior.</li>
-        <li>Role para baixo e toque em <strong>Adicionar à Tela de Início</strong>.</li>
+        <li>Abra este link no navegador <strong>Safari</strong>.</li>
+        <li>Toque em <strong>Compartilhar</strong> na barra inferior.</li>
+        <li>Escolha <strong>Adicionar à Tela de Início</strong>.</li>
         <li>Confirme o nome <strong>Timer</strong> e toque em <strong>Adicionar</strong>.</li>
       </ol>
-      <button class="ctrl-btn play" id="closeIosModalBtn" style="width:100%;margin-top:8px;">Entendi</button>
+      <button class="ctrl-btn play" id="closeIosModalBtn" style="width:100%;margin-top:8px;">OK</button>
     </div>
   </div>
 
@@ -683,9 +699,9 @@
         rounds: 5,
         useCountdown: true,
         steps: [
-          { name: 'MOVIMENTAÇÃO', durationSec: 60, sound: 'gongo', color: '#22c55e' },
-          { name: 'EXPLOSÃO', durationSec: 30, sound: 'explosao', color: '#ff2a2a' },
-          { name: 'DESCANSO', durationSec: 30, sound: 'descanso', color: '#3b82f6' }
+          { name: 'MOVIMENTAÇÃO', durationSec: 60, sound: 'gongo', color: '#00e65c' },
+          { name: 'EXPLOSÃO', durationSec: 30, sound: 'explosao', color: '#ff1e1e' },
+          { name: 'DESCANSO', durationSec: 30, sound: 'descanso', color: '#38bdf8' }
         ]
       },
       {
@@ -695,8 +711,8 @@
         rounds: 10,
         useCountdown: true,
         steps: [
-          { name: 'RELAX', durationSec: 90, sound: 'relax', color: '#22c55e' },
-          { name: 'SPRINT', durationSec: 30, sound: 'sprint', color: '#ff2a2a' }
+          { name: 'RELAX', durationSec: 90, sound: 'relax', color: '#00e65c' },
+          { name: 'SPRINT', durationSec: 30, sound: 'sprint', color: '#ff1e1e' }
         ]
       },
       {
@@ -706,14 +722,14 @@
         rounds: 3,
         useCountdown: true,
         steps: [
-          { name: 'ROUND', durationSec: 180, sound: 'gongo', color: '#22c55e' },
-          { name: 'DESCANSO', durationSec: 60, sound: 'descanso', color: '#3b82f6' }
+          { name: 'ROUND', durationSec: 180, sound: 'gongo', color: '#00e65c' },
+          { name: 'DESCANSO', durationSec: 60, sound: 'descanso', color: '#38bdf8' }
         ]
       }
     ];
 
     let modes = loadModes();
-    let carouselIndex = 0; // último índice será "+ CRIAR MODO"
+    let carouselIndex = 0;
     let activeMode = null;
     let queue = [];
     let currentStepIdx = 0;
@@ -727,7 +743,6 @@
     let wakeLock = null;
     let deferredPrompt = null;
 
-    // Web Audio API (mistura com Spotify sem pausar)
     let audioCtx = null;
     const audioBuffers = {};
     let audioLoadingStarted = false;
@@ -770,7 +785,6 @@
       }
       const buf = audioBuffers[name];
       if (!buf) {
-        // fallback caso ainda não tenha carregado
         playGong(1);
         return;
       }
@@ -860,22 +874,22 @@
         btn.textContent = '+ CRIAR MODO';
         btn.classList.add('create');
         badge.textContent = 'NOVO TREINO';
-        badge.style.borderColor = '#22c55e';
-        badge.style.color = '#22c55e';
+        badge.style.borderColor = '#00e65c';
+        badge.style.color = '#00e65c';
         display.textContent = 'EDIT';
-        info.textContent = 'PERSONALIZADO';
-        summary.textContent = 'Crie seus próprios rounds, tempos e comandos de voz.';
+        info.textContent = 'PERSONALIZAR';
+        summary.textContent = 'CRIE ROUNDS E VOZES';
       } else {
         const m = modes[carouselIndex];
         btn.textContent = m.name;
         btn.classList.remove('create');
-        badge.textContent = 'PRONTO';
+        badge.textContent = 'PRESS START';
         badge.style.borderColor = '#ffe600';
         badge.style.color = '#ffe600';
         const totalSec = m.prepSec + m.rounds * m.steps.reduce((a, b) => a + b.durationSec, 0);
         display.textContent = formatTime(totalSec);
         info.textContent = `${m.rounds} ROUNDS`;
-        summary.textContent = m.steps.map((s) => `${s.name} ${formatTime(s.durationSec)}`).join(' • ');
+        summary.textContent = m.steps.map((s) => `${s.name} ${formatTime(s.durationSec)}`).join(' / ');
       }
     }
 
@@ -886,7 +900,7 @@
           name: 'PREPARAÇÃO',
           durationSec: mode.prepSec,
           sound: 'prepara',
-          color: '#f59e0b',
+          color: '#ff9900',
           round: 0,
           isRoundStart: false
         });
@@ -897,7 +911,7 @@
             name: step.name,
             durationSec: step.durationSec,
             sound: step.sound,
-            color: step.color || '#22c55e',
+            color: step.color || '#00e65c',
             round: r,
             isRoundStart: idx === 0
           });
@@ -938,7 +952,7 @@
       badge.style.color = step.color;
       document.getElementById('timerDisplay').textContent = formatTime(remainingMs / 1000);
       document.getElementById('roundInfo').textContent =
-        step.round === 0 ? 'PREPARE-SE' : `ROUND ${step.round} / ${activeMode.rounds}`;
+        step.round === 0 ? 'PREPARE-SE' : `ROUND ${step.round}/${activeMode.rounds}`;
 
       const totalMs = step.durationSec * 1000;
       const pct = totalMs > 0 ? ((totalMs - remainingMs) / totalMs) * 100 : 0;
@@ -964,7 +978,6 @@
       remainingMs = Math.max(0, endTimestamp - now);
       const step = queue[currentStepIdx];
 
-      // Dispara regressivo.mp3 faltando 5 segundos
       if (
         activeMode.useCountdown &&
         !countdownPlayed &&
@@ -986,9 +999,8 @@
           playStepAudio(next);
           updateRingUI();
         } else {
-          // Fim do treino
           stopTimer();
-          document.getElementById('phaseBadge').textContent = 'FIM DE TREINO';
+          document.getElementById('phaseBadge').textContent = 'K.O.! FIM';
           document.getElementById('timerDisplay').textContent = '00:00';
           document.getElementById('progressFill').style.width = '100%';
           playBuffer('fim');
@@ -1041,7 +1053,6 @@
       }
     }
 
-    // Editor
     function adjustPrep(delta) {
       const el = document.getElementById('prepInput');
       el.value = Math.max(0, (parseInt(el.value, 10) || 0) + delta);
@@ -1059,7 +1070,7 @@
         ['gongo', 'Gongo (Nativo)'],
         ['sprint', 'Voz: Sprint'],
         ['relax', 'Voz: Relax'],
-        ['explosao', 'Voz: Explosão'],
+        ['explosao', 'Voz: Explosao'],
         ['descanso', 'Voz: Descanso'],
         ['round', 'Voz: Round'],
         ['silencioso', 'Silencioso']
@@ -1074,14 +1085,14 @@
         <div class="step-card" data-idx="${idx}">
           <div class="step-header">
             <span>ETAPA ${idx + 1}</span>
-            <button type="button" class="chip" onclick="removeStep(${idx})">Remover</button>
+            <button type="button" class="chip" onclick="removeStep(${idx})">X</button>
           </div>
           <div class="field">
             <label>Nome</label>
             <input type="text" class="step-name" value="${step.name}" />
           </div>
           <div class="field">
-            <label>Tempo (segundos)</label>
+            <label>Tempo (seg)</label>
             <div class="time-control">
               <button type="button" onclick="adjustStepTime(${idx}, -5)">-5</button>
               <input type="number" class="step-dur" min="5" value="${step.durationSec}" />
@@ -1121,10 +1132,10 @@
         sound: card.querySelector('.step-sound').value,
         color:
           card.querySelector('.step-sound').value === 'descanso'
-            ? '#3b82f6'
+            ? '#38bdf8'
             : ['explosao', 'sprint'].includes(card.querySelector('.step-sound').value)
-            ? '#ff2a2a'
-            : '#22c55e'
+            ? '#ff1e1e'
+            : '#00e65c'
       }));
     }
 
@@ -1155,14 +1166,13 @@
       draftSteps = mode
         ? JSON.parse(JSON.stringify(mode.steps))
         : [
-            { name: 'RELAX', durationSec: 60, sound: 'relax', color: '#22c55e' },
-            { name: 'SPRINT', durationSec: 30, sound: 'sprint', color: '#ff2a2a' }
+            { name: 'RELAX', durationSec: 60, sound: 'relax', color: '#00e65c' },
+            { name: 'SPRINT', durationSec: 30, sound: 'sprint', color: '#ff1e1e' }
           ];
       renderDraftSteps();
       document.getElementById('editorModal').classList.add('open');
     }
 
-    // Eventos
     document.getElementById('prevModeBtn').onclick = () => {
       carouselIndex--;
       renderCarousel();
@@ -1220,7 +1230,7 @@
     };
     document.getElementById('addStepBtn').onclick = () => {
       syncDraftStepsFromDOM();
-      draftSteps.push({ name: 'DESCANSO', durationSec: 30, sound: 'descanso', color: '#3b82f6' });
+      draftSteps.push({ name: 'DESCANSO', durationSec: 30, sound: 'descanso', color: '#38bdf8' });
       renderDraftSteps();
     };
     document.getElementById('cancelEditorBtn').onclick = () => {
@@ -1253,11 +1263,10 @@
     document.getElementById('muteBtn').onclick = () => {
       muted = !muted;
       const b = document.getElementById('muteBtn');
-      b.textContent = muted ? 'Som: OFF' : 'Som: ON';
+      b.textContent = muted ? 'Som:OFF' : 'Som:ON';
       b.classList.toggle('muted', muted);
     };
 
-    // PWA Instalação Android / iOS
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
@@ -1269,7 +1278,7 @@
         await deferredPrompt.userChoice;
         deferredPrompt = null;
       } else {
-        alert('No Android (Chrome), toque nos 3 pontinhos do navegador e escolha "Instalar app" ou "Adicionar à tela inicial".');
+        alert('No Android (Chrome), toque nos 3 pontinhos e escolha "Instalar app" ou "Adicionar à tela inicial".');
       }
     };
 
@@ -1280,7 +1289,6 @@
       document.getElementById('iosModal').classList.remove('open');
     };
 
-    // Registrar Service Worker
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
