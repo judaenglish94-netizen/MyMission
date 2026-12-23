@@ -756,6 +756,8 @@
     let deferredPrompt = null;
 
     let audioCtx = null;
+    let masterGain = null;
+    let masterCompressor = null;
     const audioBuffers = {};
     let audioLoadingStarted = false;
 
@@ -763,6 +765,21 @@
       if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         audioCtx = new Ctx();
+
+        // Limitador para evitar distorção quando aumentarmos o volume
+        masterCompressor = audioCtx.createDynamicsCompressor();
+        masterCompressor.threshold.setValueAtTime(-6, audioCtx.currentTime);
+        masterCompressor.knee.setValueAtTime(12, audioCtx.currentTime);
+        masterCompressor.ratio.setValueAtTime(12, audioCtx.currentTime);
+        masterCompressor.attack.setValueAtTime(0.003, audioCtx.currentTime);
+        masterCompressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+
+        // Amplificador geral (3.5 = 350% do volume original)
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(3.5, audioCtx.currentTime);
+
+        masterGain.connect(masterCompressor);
+        masterCompressor.connect(audioCtx.destination);
       }
       if (audioCtx.state === 'suspended') {
         audioCtx.resume();
@@ -802,7 +819,7 @@
       }
       const src = audioCtx.createBufferSource();
       src.buffer = buf;
-      src.connect(audioCtx.destination);
+      src.connect(masterGain); // Agora passa pelo amplificador + limitador
       src.start(0);
     }
 
@@ -817,16 +834,15 @@
           const gain = audioCtx.createGain();
           osc.type = idx === 0 ? 'triangle' : 'sine';
           osc.frequency.setValueAtTime(f, start);
-          gain.gain.setValueAtTime(idx === 0 ? 0.45 : 0.18, start);
+          gain.gain.setValueAtTime(idx === 0 ? 0.9 : 0.4, start);
           gain.gain.exponentialRampToValueAtTime(0.001, start + 1.35);
           osc.connect(gain);
-          gain.connect(audioCtx.destination);
+          gain.connect(masterGain); // Gongo também passa pelo amplificador
           osc.start(start);
           osc.stop(start + 1.4);
         });
       }
     }
-
     async function requestWakeLock() {
       try {
         if ('wakeLock' in navigator && isRunning) {
